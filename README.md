@@ -11,7 +11,7 @@
 |---|---|
 | `index.html`、`style.css`、`app.js` | 網站本體 |
 | `data/` | 題目資料，由程式轉出，不要手動改 |
-| `images/` | 題目附圖 |
+| `images/ph4/`、`images/ph6/` | 題目附圖，按科目分 |
 | `tools/build_data.py` | 把整理題庫轉成 `data/` |
 | `tools/test.py` | 自動測試（需要 Python 套件 playwright 與 Chrome） |
 

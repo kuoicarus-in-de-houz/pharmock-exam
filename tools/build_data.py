@@ -1,5 +1,6 @@
 """把題庫 JSON 轉成網站資料檔（只留網站會用到、可公開的欄位）。
-用法：python3 -I build_data.py <交接包資料夾> <網站資料夾>
+用法：python3 -I build_data.py <02_整理題庫 資料夾> <網站資料夾>
+圖片按科目放在 images/<科目代號>/，因為不同科目可能有同名圖片。
 新增考科：在 SUBJECTS 加一筆，再執行一次即可，網站程式不用改。"""
 import json, shutil, sys
 from pathlib import Path
@@ -24,7 +25,12 @@ for s in SUBJECTS:
         elif q.get('current_note'):  # 有改寫版時以改寫說明為準，不放註記
             r['current_note'] = q['current_note']
         if q['img']:
-            shutil.copy(SRC / 'images' / q['img'], OUT / 'images' / q['img'])
+            r['img'] = f"{s['key']}/{q['img']}"
+            src, dst = SRC / 'images' / r['img'], OUT / 'images' / r['img']
+            if not src.exists():  # 題庫聊天室交付的舊格式：圖片沒有分科
+                src = SRC / 'images' / q['img']
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src, dst)
         rows.append(r)
     exams = sorted({q['exam'] for q in rows}, key=lambda e: [int(x) for x in e.split('-')], reverse=True)
     sizes = {sum(q['exam'] == e for q in rows) for e in exams}
