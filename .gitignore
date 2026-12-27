@@ -1,0 +1,4 @@
+.DS_Store
+shots/
+__pycache__/
+*_question_bank.json
