@@ -109,7 +109,7 @@ function question(q, review) {
   const tag = k => !review ? '' : q.ans.includes(k) || q.free ? '<b class="ok">✓ 正確答案</b>' : k === mine ? '<b class="no">✕ 你的答案</b>' : '';
   return `<section class="q" id="q${q.n}"><h3>第 <b>${q.n}</b> 題 (${+P().pts.toFixed(2)}分) <span class="zm" data-n="${q.n}"><button type="button" data-z="1" class="${z === 500 ? 'off' : ''}">放大</button><button type="button" data-z="0">還原</button><button type="button" data-z="-1" class="${z === 50 ? 'off' : ''}">縮小</button><span>(顯示比例:<span class="zv">${z}</span>%)</span></span></h3>
 <div class="qb"><div class="zb" style="zoom:${z / 100}"><p class="stem">${rich(q.stem)}${q.from ? `<i>（改寫自 ${q.from}）</i>` : ''}</p>
-${q.img ? `<img src="images/${encodeURIComponent(q.img)}" alt="第 ${q.n} 題附圖">` : ''}
+${q.img ? `<img src="images/${q.img.split('/').map(encodeURIComponent).join('/')}" alt="第 ${q.n} 題附圖">` : ''}
 <div ${review ? 'inert' : ''} role="radiogroup" aria-label="第 ${q.n} 題選項">${L.map(k => `<label class="op"><input type="radio" name="a${q.n}" value="${k}" data-n="${q.n}" ${mine === k ? 'checked' : ''}><span>(${k})</span><div>${rich(q.opts[k])}${tag(k)}</div></label>`).join('')}</div></div></div>
 ${review && q.free ? '<p>本題考選部一律給分。</p>' : ''}${review && q.from ? rewrite(q) : ''}${review && q.note ? `<div class="rw"><h4>現行建議註記</h4><div><p>${rich(q.note)}</p></div></div>` : ''}</section>`;
 }
