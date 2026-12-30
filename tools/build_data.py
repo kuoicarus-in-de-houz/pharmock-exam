@@ -52,6 +52,10 @@ def check(s, qs):
             check_text(where + ' 改寫版', q['revised'])
             if not q.get('rewrite_reason'):
                 errors.append(f'{where}：有改寫但沒有改寫原因')
+            if not q.get('exam_tag'):
+                errors.append(f'{where}：有改寫但沒有作答頁標示 exam_tag')
+        if q.get('answer_changed') and not (q.get('revised') and q.get('answer_note')):
+            errors.append(f'{where}：標示答案已修改，但缺少改寫版或 answer_note')
         if q['img'] and not image(s['key'], q['img']):
             errors.append(f"{where}：找不到圖片 {q['img']}")
     for e, rows in by_exam.items():
@@ -106,8 +110,14 @@ for s in config:
         if q.get('revised'):
             r['revised'] = {k: q['revised'][k] for k in ('stem', 'opts', 'ans')}
             r['rewrite_reason'] = q['rewrite_reason']
+            r['exam_tag'] = q['exam_tag']
+            if q.get('answer_changed'):
+                r['answer_changed'] = True
+                r['answer_note'] = q['answer_note']
         elif q.get('current_note'):  # 有改寫版時以改寫說明為準，不放註記
             r['current_note'] = q['current_note']
+        if q.get('official_note'):
+            r['official_note'] = q['official_note']
         if q['img']:
             r['img'] = f"{key}/{q['img']}"
             dst = OUT / 'images' / r['img']
@@ -117,5 +127,5 @@ for s in config:
     exams = sorted({q['exam'] for q in rows}, key=exam_key, reverse=True)
     dump(OUT / 'data' / f'{key}.json', rows)
     index.append({**s, 'file': f'data/{key}.json', 'count': len(rows) // len(exams), 'exams': exams})
-    print(f"{s['short']}：{len(rows)} 題，改寫 {sum('revised' in r for r in rows)}，註記 {sum('current_note' in r for r in rows)}")
+    print(f"{s['short']}：{len(rows)} 題，改寫 {sum('revised' in r for r in rows)}（答案已修改 {sum('answer_changed' in r for r in rows)}），送分或更正 {sum('official_note' in r for r in rows)}，註記 {sum('current_note' in r for r in rows)}")
 dump(OUT / 'data' / 'subjects.json', index)
