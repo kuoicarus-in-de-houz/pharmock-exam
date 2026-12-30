@@ -15,7 +15,7 @@ footer button{border:0;background:none;color:#666;text-decoration:underline;padd
 .btn.wide{min-width:5.4rem;font-size:1rem;letter-spacing:.25em;text-indent:.25em}
 .btn:hover,.btn.g{background:linear-gradient(#63bfa6,#3b987f 45%,#54b096);border-color:#4a8a78}
 .btn.g:hover{background:linear-gradient(#a2a2a2,#7a7a7a 45%,#929292);border-color:#666}
-.btn:disabled{opacity:.5;cursor:default}
+.btn:disabled{opacity:.5;cursor:default;pointer-events:none}
 .btn svg{width:.8rem;height:.8rem;flex:none}
 
 /* 登入前後的卡片頁 */

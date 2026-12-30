@@ -72,11 +72,14 @@ def check(s, qs):
 config = read(SRC / '考科設定.json') or []
 banks = {}
 for s in config:
-    lack = [k for k in ('key', 'short', 'stage', 'minutes', 'calc') if k not in s]
+    lack = [k for k in ('key', 'short', 'name', 'stage', 'minutes', 'calc') if k not in s]
     if lack:
         errors.append(f"考科設定.json 的 {s.get('key', '某一科')} 缺少 {'、'.join(lack)}")
         continue
-    bank = read(SRC / f"{s['key']}_question_bank.json")
+    path = SRC / f"{s['key']}_question_bank.json"
+    if not path.exists():  # 還沒有題庫的考科：選擇頁照樣顯示，標「題庫建置中」
+        continue
+    bank = read(path)
     if bank:
         check(s, bank['questions'])
         banks[s['key']] = bank
@@ -94,6 +97,10 @@ def dump(p, rows):
 index = []
 for s in config:
     key, rows = s['key'], []
+    if key not in banks:
+        index.append({**s, 'file': None, 'count': 0, 'exams': []})
+        print(f"{s['short']}：題庫建置中")
+        continue
     for q in banks[key]['questions']:
         r = {k: q[k] for k in KEEP}
         if q.get('revised'):
@@ -109,6 +116,6 @@ for s in config:
         rows.append(r)
     exams = sorted({q['exam'] for q in rows}, key=exam_key, reverse=True)
     dump(OUT / 'data' / f'{key}.json', rows)
-    index.append({**s, 'name': banks[key]['subject'], 'file': f'data/{key}.json', 'count': len(rows) // len(exams), 'exams': exams})
+    index.append({**s, 'file': f'data/{key}.json', 'count': len(rows) // len(exams), 'exams': exams})
     print(f"{s['short']}：{len(rows)} 題，改寫 {sum('revised' in r for r in rows)}，註記 {sum('current_note' in r for r in rows)}")
 dump(OUT / 'data' / 'subjects.json', index)

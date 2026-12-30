@@ -1,7 +1,7 @@
 'use strict';
 /* 國考模擬測驗。題目都在 data/*.json，這裡不寫任何題目。
    S 是唯一的狀態，存在瀏覽器；身分證欄位不讀取、不儲存。 */
-const TITLE = '藥師二階國考模擬測驗';
+const TITLE = '藥師國考模擬測驗';
 const DISCLAIMER = '改寫題僅供練習，答案僅供參考';
 const KEY = 'pharm-mock-exam-v1';
 const WAIT_MS = 2 * 60e3;        // 考前等候
@@ -136,11 +136,11 @@ const VIEWS = {
   select() {
     const s = subj(), r = (name, v, on, text, off) => `<label class="${off ? 'off' : ''}"><input type="radio" name="${name}" value="${v}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}>${text}</label>`;
     const stages = [...new Set(subjects.map(x => x.stage))];
-    return portal(`<form id="sel">${stages.map((g, i) => `<div class="sel" ${i < stages.length - 1 ? 'style="border:0"' : ''}><b>${stages.length > 1 ? '考科' + `（${g}）` : '考科'}</b><div class="o">${subjects.filter(x => x.stage === g).map(x => r('subj', x.key, x === s, esc(x.short))).join('')}</div></div>`).join('')}
-<div class="sel"><b>考試種類</b><div class="o v"><div class="row">${r('kind', 'past', true, '考古題')}<select name="exam" aria-label="考古題年份">${s.exams.map(e => `<option value="${e}" ${e === S.sel.exam ? 'selected' : ''}>${examName(e)}</option>`).join('')}</select></div>
+    return portal(`<form id="sel">${stages.map((g, i) => `<div class="sel" ${i < stages.length - 1 ? 'style="border:0"' : ''}><b>${stages.length > 1 ? g : ''}考科</b><div class="o">${subjects.filter(x => x.stage === g).map(x => r('subj', x.key, x === s, esc(x.short))).join('')}</div></div>`).join('')}
+<div class="sel"><b>考試種類</b><div class="o v"><div class="row">${r('kind', 'past', true, '考古題')}<select name="exam" aria-label="考古題年份" ${s.count ? '' : 'disabled'}>${s.count ? '' : '<option>題庫建置中</option>'}${s.exams.map(e => `<option value="${e}" ${e === S.sel.exam ? 'selected' : ''}>${examName(e)}</option>`).join('')}</select></div>
 ${r('kind', 'mix', false, '模擬考：歷屆考題重組 <small>（製作中）</small>', true)}${r('kind', 'new', false, '模擬考：依歷屆題型新出的考題 <small>（製作中）</small>', true)}</div></div>
 <div class="sel"><b>結束作答</b><div class="o v">${r('end', 'formal', S.sel.end !== 'free', '比照正式考試，開考 45 分鐘後才能結束')}${r('end', 'free', S.sel.end === 'free', '練習用，隨時可以結束')}</div></div>
-<div class="c"><p class="tip">${s.count} 題，考試時間 ${s.minutes} 分鐘</p><p class="dis">${DISCLAIMER}</p>${btn('toLogin', '確定', '', 'wide')}</div></form>`);
+<div class="c"><p class="tip">${s.count ? `${s.count} 題，考試時間 ${s.minutes} 分鐘` : `${esc(s.name)}題庫建置中，尚未開放`}</p><p class="dis">${DISCLAIMER}</p>${btn('toLogin', '確定', '', 'wide').replace('data-act', `${s.count ? '' : 'disabled '}data-act`)}</div></form>`);
   },
   login: () => portal(`<ol class="rules"><li><b class="r">考試前三分鐘方可登入系統</b>，請靜候說明。</li><li>請於每節考試預備鈴聲響後，依座號就座。</li><li>就定位後，請仔細核對<b class="r">應試座位</b>是否一致。</li><li>請將身分證件放置於指定位置，俾利查驗。</li></ol>
 <p class="code">試場代碼:001</p><form id="login"><div class="idrow"><label for="sid">請輸入您的國民身分證統一編號:</label><input id="sid" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false">${btn('toCheck', '送出', '', 'wide')}</div><p class="warn">本次為模擬系統，不需填寫正式身分證字號</p></form>
@@ -240,7 +240,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.closest('#sel')) {
     S.sel[t.name] = t.value;
-    if (!subj().exams.includes(S.sel.exam)) S.sel.exam = subj().exams[0];
+    if (!subj().exams.includes(S.sel.exam)) S.sel.exam = subj().exams[0] || '';
     save(); if (t.name === 'subj') { render(); $('input[name=subj]:checked').focus(); }
   }
   else if (t.name === 'mark') { P().pages[P().items[T().cur - 1].p].forEach(q => { if (+t.value) T().mark[q.n] = +t.value; else delete T().mark[q.n]; }); save(); }
@@ -258,7 +258,7 @@ async function boot(kept) {
     let old = kept?.view ? kept : null;
     if (!old) try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* 沒有紀錄 */ }
     if (old && VIEWS[old.view] && subjects.some(s => s.key === old.sel?.subj)) S = { ...blank(), ...old };
-    if (!subj().exams.includes(S.sel.exam)) { S.sel.exam = subj().exams[0]; S.view = 'select'; }
+    if (!subj().exams.includes(S.sel.exam)) { S.sel.exam = subj().exams[0] || ''; S.view = 'select'; }
     if (!['select', 'login', 'check', 'score'].includes(S.view)) await openPaper();
     render(); setInterval(tick, 250);
   } catch (e) { console.error(e); app.innerHTML = '<p class="load">載入失敗，請重新整理頁面。</p>'; }
