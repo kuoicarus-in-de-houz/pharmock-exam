@@ -46,7 +46,7 @@ async function loadBank(key) {
 }
 // 題庫一題 → 試卷一題；有改寫版就用改寫版作答與計分
 const toItem = q => ({ raw: q, stem: (q.revised || q).stem, opts: (q.revised || q).opts, ans: (q.revised || q).ans || [],
-  img: q.img, group: q.group, free: !!q.void && !q.revised, note: q.current_note || '', from: q.revised ? `${examName(q.exam)}第 ${q.no} 題` : '' });
+  img: q.img, group: q.group, free: !!q.void && !q.revised, note: q.current_note || '', official: q.official_note || '', tag: q.revised ? q.exam_tag : '', from: q.revised ? `${examName(q.exam)}第 ${q.no} 題` : '' });
 // 同一題組放同一頁
 function makePaper(items, pts) {
   const pages = [];
@@ -108,12 +108,15 @@ function question(q, review) {
   const t = T(), z = t.zoom[q.n] || 100, mine = t.ans[q.n];
   const tag = k => !review ? '' : q.ans.includes(k) || q.free ? '<b class="ok">✓ 正確答案</b>' : k === mine ? '<b class="no">✕ 你的答案</b>' : '';
   return `<section class="q" id="q${q.n}"><h3>第 <b>${q.n}</b> 題 (${+P().pts.toFixed(2)}分) <span class="zm" data-n="${q.n}"><button type="button" data-z="1" class="${z === 500 ? 'off' : ''}">放大</button><button type="button" data-z="0">還原</button><button type="button" data-z="-1" class="${z === 50 ? 'off' : ''}">縮小</button><span>(顯示比例:<span class="zv">${z}</span>%)</span></span></h3>
-<div class="qb"><div class="zb" style="zoom:${z / 100}"><p class="stem">${rich(q.stem)}${q.from ? `<i>（改寫自 ${q.from}）</i>` : ''}</p>
+<div class="qb"><div class="zb" style="zoom:${z / 100}"><p class="stem">${rich(q.stem)}${q.tag ? `<i>${esc(q.tag)}</i>` : ''}</p>
 ${q.img ? `<img src="images/${q.img.split('/').map(encodeURIComponent).join('/')}" alt="第 ${q.n} 題附圖">` : ''}
 <div ${review ? 'inert' : ''} role="radiogroup" aria-label="第 ${q.n} 題選項">${L.map(k => `<label class="op"><input type="radio" name="a${q.n}" value="${k}" data-n="${q.n}" ${mine === k ? 'checked' : ''}><span>(${k})</span><div>${rich(q.opts[k])}${tag(k)}</div></label>`).join('')}</div></div></div>
-${review && q.free ? '<p>本題考選部一律給分。</p>' : ''}${review && q.from ? rewrite(q) : ''}${review && q.note ? `<div class="rw"><h4>現行建議註記</h4><div><p>${rich(q.note)}</p></div></div>` : ''}</section>`;
+${review ? (q.official ? box('送分／更正答案說明', lines(q.official)) : '') + (q.from ? rewrite(q) : '') + (q.note ? box('現行建議註記', lines(q.note)) : '') : ''}</section>`;
 }
-const rewrite = ({ raw, from }) => `<div class="rw"><h4>改寫說明</h4><div><p>原題出處：${from}</p><p>原本的題目：${rich(raw.stem)}</p>${L.map(k => `<p>(${k}) ${rich(raw.opts[k])}</p>`).join('')}<p>原答案：${raw.void ? '一律給分' : raw.ans.map(a => `(${a})`).join('、')}</p><p>改寫原因：${rich(raw.rewrite_reason || '')}</p><p class="dis">${DISCLAIMER}</p></div></div>`;
+const box = (title, body) => `<div class="rw"><h4>${title}</h4><div>${body}</div></div>`;
+const lines = s => s.split('\n').map(x => `<p>${rich(x)}</p>`).join('');
+// 答案已修改的題目，answer_note 已含考選部答案、修改後答案、原因與來源，不再重複列原答案和改寫原因
+const rewrite = ({ raw, from }) => box(raw.answer_changed ? '改寫說明（答案已修改）' : '改寫說明', `<p>原題出處：${from}</p><p>原本的題目：${rich(raw.stem)}</p>${L.map(k => `<p>(${k}) ${rich(raw.opts[k])}</p>`).join('')}${raw.answer_changed ? lines(raw.answer_note) : `<p>原答案：${raw.void ? '一律給分' : raw.ans.map(a => `(${a})`).join('、')}</p><p>改寫原因：${rich(raw.rewrite_reason || '')}</p>`}<p class="dis">${DISCLAIMER}</p>`);
 
 function paperView(review) {
   const t = T(), page = P().pages[P().items[t.cur - 1].p], m = t.mark[t.cur] || 0;
